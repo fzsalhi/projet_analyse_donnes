@@ -1,0 +1,252 @@
+COMPARAISON DE LA CAH DE WARD ET DES K-MEANS — BREAST CANCER
+
+Cette lecture correspond aux calculs de clustering.R : set.seed(2026),
+nstart = 50, et les 30 variables standardisées. Les numéros et les couleurs
+ci-dessous sont ceux du PDF actuel : cercle en page 2, K = 2 et 3 en page 6,
+K = 4 et 5 en page 7.
+
+1. RAYON ET PÉRIMÈTRE DE QUOI ?
+
+On mesure les NOYAUX DES CELLULES visibles sur l'image d'un prélèvement
+d'une masse mammaire. Une ligne résume un prélèvement, avec plusieurs noyaux
+observés. Le rayon n'est donc pas celui du sein ou de la tumeur entière.
+
+- radius : distance du centre du noyau à son contour, résumée par un rayon.
+- perimeter : longueur du contour du noyau.
+- area : surface du noyau.
+- fractal_dimension : indicateur de complexité du contour du noyau.
+
+Pour chaque caractéristique, trois statistiques sont fournies :
+- _mean : moyenne pour le prélèvement ;
+- _se : erreur standard associée à la mesure ;
+- _worst : moyenne des trois plus grandes valeurs.
+Une erreur standard (_se) n'est pas la même chose qu'une moyenne (_mean).
+Les dix caractéristiques, décrites par trois statistiques, donnent 30 variables.
+Ces définitions viennent de la documentation officielle du jeu de données [1].
+
+B signifie bénin, donc non cancéreux ; M signifie malin, donc cancéreux [2, 3].
+Le diagnostic est connu dans la base. Il est conservé dans y et n'est pas
+utilisé pour construire les groupes.
+
+2. COMMENT LIRE LE CERCLE DES CORRÉLATIONS ?
+
+Sur ton cercle, les flèches de radius_mean, perimeter_mean et area_mean
+pointent vers la droite et le bas. Des groupes situés dans cette direction
+ont généralement des mesures de taille élevées.
+
+fractal_dimension_mean pointe surtout vers le haut. Les variables de compacité
+pointent vers la droite et le haut. Un groupe placé en haut peut donc avoir
+un profil de forme différent d'un groupe placé en bas.
+
+Cette lecture graphique est une indication, que j'ai vérifiée avec les
+moyennes des 30 variables. Le plan 1-2 représente 63,24 % de l'inertie totale :
+il ne montre pas toutes les différences présentes dans les données.
+
+Les groupes sont calculés dans les 30 variables, puis représentés sur ce plan.
+
+3. K-MEANS : LECTURE DE K = 2 JUSQU'À K = 5
+
+Les numéros et les couleurs ne désignent pas forcément le même ensemble
+d'observations quand K change. Les k-means sont recalculés à chaque K.
+Je vérifie donc les passages avec les observations communes, pas seulement
+avec les couleurs.
+
+K = 2 : deux grands profils
+
+- Bleu, groupe 1 : 189 observations, principalement à droite.
+  Les rayons, périmètres, surfaces, compacités et concavités sont en moyenne
+  plus élevés que dans le groupe rouge.
+- Rouge, groupe 2 : 380 observations, principalement à gauche.
+  Ces mesures sont généralement plus faibles.
+
+On distingue donc un profil aux mesures globalement élevées et un autre
+aux mesures plus faibles. Le cercle permet notamment de relier la partie
+droite aux mesures de taille et de concavité.
+
+K = 3 : le troisième groupe apporte un profil de forme distinct
+
+- Bleu, groupe 1 : 110 observations, à droite et en bas.
+  Les rayons, périmètres et surfaces sont particulièrement élevés.
+  Le cercle conduit à lire ce groupe comme un profil de grands noyaux.
+- Rouge, groupe 2 : 359 observations, à gauche.
+  Les mesures de taille, de compacité et de concavité sont plus faibles.
+- Vert, groupe 3 : 100 observations, en haut et à droite.
+  La dimension fractale moyenne, la compacité et plusieurs mesures de forme
+  sont élevées. La taille est nettement moins élevée que dans le groupe bleu.
+
+Le troisième groupe apporte donc une distinction entre un profil de grande
+taille et un profil davantage caractérisé par la forme du contour.
+Cela se voit avec les flèches de taille vers le bas et la droite, et celles
+de dimension fractale vers le haut.
+
+Ce n'est pas une division exacte du seul groupe bleu : le nouveau groupe
+vert reçoit 73 observations de l'ancien bleu et 27 de l'ancien rouge.
+L'inertie expliquée passe de 32,1 % à 41,1 %, tandis que la silhouette
+diminue modérément, de 0,345 à 0,314. Ce passage apporte une distinction utile.
+
+K = 4 : on affine surtout les différences de taille
+
+- Bleu, groupe 1 : 37 observations très à droite ; mesures de taille et de
+  concavité très élevées.
+- Rouge, groupe 2 : 90 observations en haut ; dimension fractale et mesures
+  de forme élevées, avec une taille beaucoup moins élevée que dans le bleu.
+- Vert, groupe 3 : 345 observations à gauche ; mesures généralement faibles.
+- Violet, groupe 4 : 97 observations plutôt à droite et en bas ; mesures de
+  taille élevées, mais moins extrêmes que dans le groupe bleu.
+
+Dans l'ancien groupe bleu de K = 3, 37 observations restent dans le bleu
+de K = 4 et 73 passent dans le violet. Le violet reçoit aussi des observations
+des autres anciens groupes, car les k-means réorganisent toute la partition.
+
+On peut donc lire ce passage comme une distinction entre des noyaux de très
+grande taille et des noyaux de taille moins extrême. Ce quatrième groupe
+reste interprétable ; il serait excessif de dire qu'il est aléatoire.
+Le gain est toutefois plus faible : 41,1 % à 45,8 % d'inertie expliquée,
+avec une silhouette qui descend de 0,314 à 0,280.
+
+K = 5 : un découpage plus fin, dont l'intérêt est davantage à discuter
+
+- Bleu, groupe 1 : 208 observations plutôt en bas à gauche ; compacité,
+  concavité, smoothness_mean et dimension fractale moyenne plutôt faibles.
+- Rouge, groupe 2 : 103 observations plutôt à droite et en bas ; mesures
+  de taille élevées, mais moins extrêmes que dans le groupe vert.
+- Vert, groupe 3 : 37 observations très à droite ; c'est exactement le
+  groupe bleu de 37 observations de K = 4, avec un autre numéro et une autre couleur.
+- Violet, groupe 4 : 159 observations à gauche et plus haut que le bleu ;
+  petits noyaux, mais smoothness_mean et dimension fractale moyenne plus
+  élevées que dans le bleu.
+- Orange, groupe 5 : 62 observations en haut ; dimension fractale et
+  compacité élevées, avec une taille beaucoup moins élevée que dans le vert.
+
+Le grand groupe vert de 345 observations à K = 4 se répartit principalement
+entre le bleu (208 observations) et le violet (136 observations) à K = 5.
+Le violet reçoit aussi 23 observations de l'ancien groupe rouge.
+Les flèches orientées vers le haut aident à comprendre la différence de
+forme entre ces deux profils de la partie gauche.
+
+Ce découpage possède donc encore une interprétation. Mais les groupes sont
+moins nettement séparés : la silhouette chute de 0,280 à 0,160, alors que
+l'inertie expliquée n'augmente que de 45,8 % à 49,9 %.
+Parmi les passages étudiés, c'est donc le passage de 4 à 5 qui est le plus
+discutable si l'objectif est de présenter quelques profils bien séparés.
+Cela ne prouve pas que le cinquième groupe est aléatoire.
+
+Pour une présentation simple, K = 3 est un choix descriptif défendable.
+K = 2 favorise la simplicité et la silhouette ; K = 4 ajoute une distinction
+de taille plus fine. Le choix dépend du niveau de détail recherché.
+
+4. COMMENT CES DIVISIONS SE PASSENT-ELLES AVEC WARD ?
+
+La CAH de Ward construit des partitions emboîtées. Quand on passe de K à K+1,
+un groupe se divise exactement en deux. Les autres groupes restent inchangés.
+
+Passage    Groupe qui se divise       Deux sous-groupes
+2 vers 3   184 observations           115 et 69 observations
+3 vers 4    69 observations            54 et 15 observations
+4 vers 5   115 observations            59 et 56 observations
+
+- De 2 à 3 : les différences concernent surtout les mesures de taille.
+  Le rayon moyen vaut environ 19,67 dans le sous-groupe de 115 observations,
+  contre 13,52 dans celui de 69 observations.
+- De 3 à 4 : les 15 observations isolées présentent notamment des valeurs
+  élevées de fractal_dimension_se, concavity_se et compactness_se.
+- De 4 à 5 : les deux sous-groupes diffèrent surtout par compactness_mean
+  et concavity_mean. La compacité moyenne vaut environ 0,188 dans le groupe
+  de 59 observations et 0,118 dans celui de 56 observations.
+
+La CAH permet donc de suivre des divisions exactes. Les k-means peuvent
+déplacer des observations entre plusieurs anciens groupes en même temps.
+
+5. COMPARER WARD ET K-MEANS À CINQ GROUPES
+
+Méthode    Inertie intra    Inertie inter    Inertie expliquée    Silhouette
+Ward       16,412          13,588          45,3 %               0,243
+K-means    15,032          14,968          49,9 %               0,160
+
+Les deux inerties utilisent les mêmes poids de 1/n. Leur somme vaut 30.
+Les k-means ont une inertie intra plus faible à K = 5, mais Ward a ici une
+silhouette plus élevée. Les critères ne donnent donc pas le même avantage.
+
+Les noms des classes sont arbitraires. Le groupe 1 de Ward ne correspond
+pas automatiquement au groupe 1 des k-means.
+Voici le tableau après réorganisation des colonnes pour maximiser la somme
+de la diagonale. Les numéros d'origine des groupes k-means sont conservés.
+
+                  KM3   KM2   KM5   KM1   KM4
+Ward 1             36    21     2     0     0
+Ward 2              1    55     0     0     0
+Ward 3              0    11    37     0     6
+Ward 4              0    16     9   208   152
+Ward 5              0     0    14     0     1
+
+Diagonale : 36 + 55 + 37 + 208 + 1 = 337 observations, soit 59,2 %.
+Hors diagonale : 569 - 337 = 232 observations, soit 40,8 %.
+Cela compare les deux partitions, et non leur capacité à prédire B/M.
+Cette association globale ne rend pas chaque paire de groupes équivalente.
+
+La différence est concrète : le grand groupe 4 de Ward contient 385
+observations. Il se répartit notamment entre les groupes 1 et 4 des k-means
+(208 et 152 observations). Ward conserve ainsi un grand groupe que les
+k-means séparent davantage. Inversement, des observations de plusieurs
+classes de Ward se retrouvent dans une même classe des k-means.
+
+En répétant cette comparaison pour les autres K, on obtient :
+
+K    Inertie expliquée Ward / KM    Silhouette Ward / KM    Accord des partitions
+2         30,5 % / 32,1 %               0,339 / 0,345               95,3 %
+3         39,2 % / 41,1 %               0,330 / 0,314               92,3 %
+4         42,3 % / 45,8 %               0,298 / 0,280               81,7 %
+5         45,3 % / 49,9 %               0,243 / 0,160               59,2 %
+
+Dans cette base, les deux méthodes donnent donc des partitions plus proches
+à deux ou trois groupes qu'à cinq groupes. Cela soutient l'intérêt d'examiner
+K = 2 et K = 3, sans démontrer qu'un nombre unique de groupes est vrai.
+
+6. QUEL LIEN AVEC LES DIAGNOSTICS BÉNIN ET MALIN ?
+
+Le clustering rapproche des prélèvements qui ont des mesures similaires.
+Après sa construction, on compte les B et les M dans chaque groupe.
+
+À cinq groupes, pour Ward :
+Groupe    Effectif    B     M     Proportion de M
+1            59      0    59         100,0 %
+2            56      0    56         100,0 %
+3            54      6    48          88,9 %
+4           385    337    48          12,5 %
+5            15     14     1           6,7 %
+
+À cinq groupes, pour les k-means :
+Groupe    Effectif    B     M     Proportion de M
+1           208    191    17           8,2 %
+2           103      0   103         100,0 %
+3            37      0    37         100,0 %
+4           159    148    11           6,9 %
+5            62     18    44          71,0 %
+
+On peut donc dire qu'un groupe est majoritairement bénin ou malin dans
+cette base. Son numéro n'est pas lui-même un diagnostic.
+
+Pour comprendre l'association des variables avec le diagnostic, voici
+leurs moyennes dans les deux catégories, calculées sur les données brutes :
+
+Variable                     Bénins (B)    Malins (M)
+radius_mean                  12,1465       17,4628
+perimeter_mean               78,0754      115,3654
+area_mean                   462,7902      978,3764
+fractal_dimension_mean        0,0628674      0,0626801
+fractal_dimension_se          0,0036361      0,0040624
+fractal_dimension_worst       0,0794421      0,0915300
+
+Les noyaux des prélèvements malins ont ici, en moyenne, des mesures de taille
+plus élevées. Mais la dimension fractale MOYENNE est presque identique entre
+B et M : il serait incorrect d'en déduire « dimension fractale élevée = malin ».
+Les statistiques _mean, _se et _worst ne donnent pas exactement la même information.
+
+Un exemple de la limite est le groupe 5 de Ward : il a une dimension fractale
+moyenne particulièrement élevée, mais contient 14 cas bénins sur 15.
+De même, le groupe vert à K = 3 des k-means, caractérisé notamment par une
+dimension fractale élevée, mélange 36 B et 64 M.
+
+Il faut donc interpréter les variables ensemble. Un profil de taille ou de
+forme peut être associé au diagnostic dans cette base, sans qu'une seule
+mesure fournisse une règle individuelle de diagnostic ni une preuve de cause.
