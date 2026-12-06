@@ -1,13 +1,13 @@
 # Classification - KNN et validation croisée sur les données Breast Cancer
 # Depuis le terminal de VS Code :
 # Rscript -e 'source("knn.R", print.eval = TRUE)'
-# Le PDF est enregistré dans KNN.pdf.
+# Chaque graphique est enregistré dans un PNG séparé, dans figures/knn/.
 
 # Packages utilisés dans la suite
 Sys.setenv(TZ = "Europe/Paris")
 library(caret) # pour la fonction knn3, comme dans le TP
 library(ROCR) # pour la courbe ROC et l'AUC
-source("Utils.R") # standardisation et critères communs au projet
+source("utils.R") # standardisation et critères communs au projet
 
 # 1. Charger les données et les découpages apprentissage/test
 load("data/data_clean.rda") # X : 30 mesures ; y : diagnostic B/M ; df : les deux
@@ -20,6 +20,11 @@ nfolds <- 5 # nombre de parties de la validation croisée
 B_CV <- 3 # répéter trois fois la validation croisée, comme à la fin du TP
 methodes <- c("KNN-1", "KNN-11", "KNN-CV")
 dir.create("resultats", showWarnings = FALSE)
+dossier_fig <- "figures/knn"
+dir.create(dossier_fig, recursive = TRUE, showWarnings = FALSE)
+ouvrir_png <- function(nom, largeur = 1200, hauteur = 900) {
+  png(file.path(dossier_fig, nom), width = largeur, height = hauteur, res = 110)
+}
 
 # 2. Choisir le nombre de voisins par validation croisée
 # Cette fonction reprend le principe de knnCV du TP.
@@ -119,11 +124,11 @@ save(res_knn, test_error, TVP, AUC, choix_k, premier, resume_knn,
      grillek, nfolds, B_CV, B, SEED, methodes, n, p, y,
      file = "resultats/res_knn.rda")
 
-# 4. Générer le PDF des analyses
-pdf("KNN.pdf", width = 12, height = 9)
+# 4. Générer les graphiques des analyses (un PNG par graphique)
 couleurs_methodes <- c("grey40", "steelblue", "tomato")
 
 # Présentation de l'objectif et du protocole
+ouvrir_png("01_protocole.png")
 par(mar = c(2, 2, 4, 1))
 plot.new()
 title(main = "KNN : prédire le diagnostic B ou M")
@@ -148,7 +153,10 @@ texte <- c(
 )
 text(0.03, 0.94, paste(texte, collapse = "\n"), adj = c(0, 1), cex = 1)
 
+dev.off()
+
 # 5. Choisir k : erreur de validation croisée du premier train
+ouvrir_png("02_choix_k_validation_croisee.png")
 par(mar = c(5, 5, 4, 2))
 matplot(grillek, t(premier$cv$repetitions), type = "l", lty = 1,
         col = rep("grey75", B_CV), xlab = "Nombre de voisins k",
@@ -160,7 +168,10 @@ legend("bottomright", legend = c("Répétitions de CV", "Erreur moyenne", paste(
 mtext("On retient le minimum de la courbe moyenne. Cette courbe utilise uniquement l'apprentissage.",
       side = 1, line = 4, cex = 0.85)
 
+dev.off()
+
 # 6. Comparer les performances sur les B découpages
+ouvrir_png("03_boxplots_erreur_TVP_AUC.png", 1800, 750)
 par(mfrow = c(1, 3), oma = c(2, 0, 3, 0), mar = c(5, 4, 3, 1))
 boxplot(test_error, col = couleurs_methodes, ylab = "Taux d'erreur test",
         main = "Erreur : plus faible = mieux")
@@ -176,7 +187,10 @@ mtext(paste("Comparaison sur les", B, "mêmes découpages apprentissage/test"),
 mtext("Les losanges rouges indiquent les moyennes. Le choix de k n'utilise aucun des tests.",
       outer = TRUE, side = 1, line = 0.5, cex = 0.8)
 
+dev.off()
+
 # 7. Le nombre de voisins retenu change-t-il selon l'apprentissage ?
+ouvrir_png("04_frequence_k_choisi.png")
 par(mfrow = c(1, 1), oma = c(0, 0, 0, 0), mar = c(5, 5, 4, 2))
 frequences_k <- table(choix_k$k)
 maximum_k <- max(frequences_k)
@@ -188,7 +202,10 @@ text(positions_k, frequences_k, labels = as.integer(frequences_k), pos = 3)
 mtext("Des k différents peuvent avoir des erreurs de CV proches ; le choix dépend aussi de l'échantillon.",
       side = 1, line = 4, cex = 0.85)
 
+dev.off()
+
 # 8. Matrices de confusion sur le même premier échantillon test
+ouvrir_png("05_matrices_confusion.png", 1800, 750)
 par(mfrow = c(1, 3), oma = c(2, 0, 3, 0), mar = c(2, 2, 3, 1))
 for (methode in methodes) {
   confusion <- matrice_confusion(premier$ytrue, premier$predictions[[methode]])
@@ -207,7 +224,10 @@ for (methode in methodes) {
 mtext("Matrices de confusion du découpage 1 : illustration sur un même test", outer = TRUE,
       side = 3, line = 1, font = 2)
 
+dev.off()
+
 # 9. Courbes ROC : comparer les scores P(M) sur le premier test
+ouvrir_png("06_courbes_ROC.png", 1000, 900)
 par(mfrow = c(1, 1), oma = c(0, 0, 0, 0), mar = c(5, 5, 4, 2))
 auc_premier <- numeric(length(methodes))
 for (i in seq_along(methodes)) {
@@ -222,6 +242,7 @@ for (i in seq_along(methodes)) {
 abline(0, 1, lty = 2, col = "grey60")
 legend("bottomright", legend = sprintf("%s : AUC = %.3f", methodes, auc_premier),
        col = couleurs_methodes, lty = 1, lwd = 2, bty = "n")
+dev.off()
 
 # 10. Visualiser les prédictions sur un plan d'ACP
 # L'ACP est calculée sur le train et le test est projeté ensuite.
@@ -232,6 +253,7 @@ pct_axes <- 100 * acp_train$sdev^2 / sum(acp_train$sdev^2)
 couleurs_diagnostic <- c(B = "steelblue", M = "tomato")
 pred_cv <- premier$predictions[["KNN-CV"]]
 erreurs <- pred_cv != premier$ytrue
+ouvrir_png("07_predictions_plan_acp.png", 1600, 800)
 par(mfrow = c(1, 2), oma = c(2, 0, 3, 0), mar = c(4, 4, 3, 1))
 for (vue in 1:2) {
   classes <- if (vue == 1) premier$ytrue else pred_cv
@@ -246,7 +268,10 @@ mtext("Découpage 1 : les cercles noirs signalent les erreurs", outer = TRUE, si
 mtext("La projection en deux dimensions ne représente pas la frontière de décision dans les 30 variables.",
       outer = TRUE, side = 1, line = 0.5, cex = 0.8)
 
+dev.off()
+
 # 11. Bilan chiffré et interprétation
+ouvrir_png("08_bilan.png", 1400, 900)
 par(mfrow = c(1, 1), oma = c(0, 0, 0, 0), mar = c(2, 2, 4, 1))
 plot.new()
 title(main = paste("Bilan du KNN sur", B, "découpages"))
@@ -278,4 +303,6 @@ texte <- c(
 )
 text(0.02, 0.63, paste(texte, collapse = "\n"), adj = c(0, 1), cex = 0.9)
 dev.off()
-cat("\nPDF enregistré : KNN.pdf\nRésultats sauvegardés : resultats/res_knn.rda\n")
+cat("\nGraphiques enregistrés dans", dossier_fig, ":\n")
+print(list.files(dossier_fig))
+cat("Résultats sauvegardés : resultats/res_knn.rda\n")

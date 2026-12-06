@@ -16,8 +16,10 @@
 library(ROCR)
 load("data/data_clean.rda")   # df, X, X_brut, Z, y
 load("data/splits.rda")       # splits, SEED, B, PROP
-source("R/utils.R")           # get_decoupage, evaluer, ajouter_resultat, ...
+source("utils.R")           # get_decoupage, evaluer, ajouter_resultat, ...
 dir.create("figures",   showWarnings = FALSE)
+dir.create("figures/logistique",   showWarnings = FALSE)
+
 dir.create("resultats", showWarnings = FALSE)
 set.seed(SEED)
 
@@ -109,8 +111,8 @@ resume <- resumer_resultats(res_logistique)
 write.csv(resume, "resultats/logistique_resume.csv", row.names = FALSE)
 print(resume[, c("methode", "erreur", "erreur_sd", "TVP", "TFP", "AUC")], digits = 3)
 
-boxplot_comparaison(res_logistique, "erreur", "figures/logistique_boxplot_erreur.png")
-boxplot_comparaison(res_logistique, "TVP",    "figures/logistique_boxplot_TVP.png")
+boxplot_comparaison(res_logistique, "erreur", "figures/logistique/logistique_boxplot_erreur.png")
+boxplot_comparaison(res_logistique, "TVP",    "figures/logistique/logistique_boxplot_TVP.png")
 
 ###########################################################################
 # C. Choix du seuil de décision
@@ -126,7 +128,7 @@ s    <- pred_rocr@cutoffs[[1]]
 tvp  <- crit@y.values[[1]]
 tfp  <- crit@x.values[[1]]
 
-png("figures/logistique_TVP_TFP_seuil.png", width = 800, height = 550)
+png("figures/logistique/logistique_TVP_TFP_seuil.png", width = 800, height = 550)
 plot(s, tvp, type = "l", col = "red", ylim = c(0, 1), xlim = c(0, 1), xlab = "seuil s",
      ylab = "", main = sprintf("Logistique ACP %d comp. – découpage 1", K_SEUIL))
 lines(s, tfp, col = "blue")
@@ -136,7 +138,7 @@ legend("topright", lty = 1, col = c("red", "blue"), bty = "n",
 dev.off()
 
 auc1 <- performance(pred_rocr, "auc")@y.values[[1]]
-png("figures/logistique_ROC.png", width = 650, height = 600)
+png("figures/logistique/logistique_ROC.png", width = 650, height = 600)
 plot(crit, col = "blue", lwd = 2,
      main = sprintf("Courbe ROC – logistique ACP %d comp. (AUC = %.3f)", K_SEUIL, auc1))
 abline(a = 0, b = 1, col = "red", lty = 2)
@@ -188,4 +190,4 @@ write.csv(resumer_resultats(res_logistique), "resultats/logistique_resume.csv", 
 
 cat("\n=================== Régression logistique terminée ===================\n")
 cat("resultats/res_logistique.rda : res_logistique (à combiner avec les autres méthodes)\n")
-cat("Figures : figures/logistique_*.png | Tableaux : resultats/logistique_*.csv\n")
+cat("Figures : figures/logistique/logistique_*.png | Tableaux : resultats/logistique_*.csv\n")

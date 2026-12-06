@@ -8,7 +8,7 @@
 #   data/acp.rda            -> coord_acp (coordonnées des individus sur les K premiers axes),
 #                              K_AXES, y  : pour la CAH / k-means du binôme
 #   resultats/acp_*.csv     -> valeurs propres, corrélations, contributions
-#   figures/acp_*.png       -> éboulis, cercles des corrélations, plans des individus
+#   figures/ACP/acp_*.png       -> éboulis, cercles des corrélations, plans des individus
 ###########################################################################
 
 library(FactoMineR)
@@ -17,11 +17,12 @@ library(ggplot2)
 
 load("data/data_clean.rda")   # df, X, X_brut, Z, y
 dir.create("figures",   showWarnings = FALSE)
+dir.create("figures/ACP",   showWarnings = FALSE)
 dir.create("resultats", showWarnings = FALSE)
 
 couleurs <- c(B = "steelblue", M = "tomato")
 sauver <- function(graphique, fichier, largeur = 8, hauteur = 6) {
-  ggsave(file.path("figures", fichier), graphique, width = largeur, height = hauteur, dpi = 150)
+  ggsave(file.path("figures/ACP", fichier), graphique, width = largeur, height = hauteur, dpi = 150)
 }
 
 ###########################################################################
@@ -102,7 +103,7 @@ cat("\nAxe 3 – variables les plus corrélées :\n");   print(head(desc_axes$Di
 # 4. Étude des individus et lien avec le diagnostic
 ###########################################################################
 # Plans des individus colorés par diagnostic (variable supplémentaire)
-for (ax in list(c(1, 2), c(1, 3))) {
+for (ax in list(c(1, 2), c(1, 3) ,c(2,3))) {
   g <- fviz_pca_ind(res, axes = ax, habillage = 1, addEllipses = TRUE,
                     ellipse.level = 0.95, label = "none", palette = couleurs,
                     title = sprintf("Individus – axes %d et %d (couleur = diagnostic)",
@@ -130,7 +131,7 @@ for (a in 1:3) {
 
 # Distribution de l'axe 1 selon le diagnostic
 coord <- res$ind$coord
-png("figures/acp_axe1_diagnostic.png", width = 700, height = 500)
+png("figures/ACP/acp_axe1_diagnostic.png", width = 700, height = 500)
 boxplot(coord[, 1] ~ y, col = couleurs, xlab = "", ylab = "Coordonnée sur l'axe 1",
         main = "Axe 1 de l'ACP selon le diagnostic")
 abline(h = 0, lty = 2)

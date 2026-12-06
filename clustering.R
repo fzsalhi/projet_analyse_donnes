@@ -5,8 +5,12 @@
 library("FactoMineR")
 library("cluster") # calcul de la silhouette
 
-# Enregistrer les graphiques dans un PDF plus grand
-pdf("Rplots.pdf", width = 12, height = 9)
+# Enregistrer chaque graphique dans un fichier PNG séparé
+dossier_fig <- "figures/clustering"
+dir.create(dossier_fig, recursive = TRUE, showWarnings = FALSE)
+ouvrir_png <- function(nom, largeur = 1200, hauteur = 900) {
+  png(file.path(dossier_fig, nom), width = largeur, height = hauteur, res = 110)
+}
 # Afficher tous les noms, même lorsque plusieurs variables sont proches
 options(ggrepel.max.overlaps = Inf)
 
@@ -50,18 +54,26 @@ levels(part) <- paste("cluster", 1:K, sep = "")
 Xplus <- data.frame(X, part)
 head(Xplus)
 
-# 7. Interpréter la partition avec une ACP normée et la fonction catdes
-# ACP normée en mettant la variable part en illustrative
-# part est la dernière colonne : numéro p + 1, soit 31 ici.
-res <- PCA(Xplus, quali.sup = p + 1, graph = FALSE)
-res$eig
+# 7. Interpréter la partition sur le plan de l'ACP et avec la fonction catdes
+# L'ACP normée n'est pas refaite ici : on réutilise celle de la partie ACP
+# (R/01_acp.R), enregistrée dans resultats/acp_resultat.rda (objet res).
+# Pour les valeurs propres, l'interprétation des axes et le cercle des
+# corrélations, voir la partie ACP.
+env_acp <- new.env()
+load("resultats/acp_resultat.rda", envir = env_acp)
+res_acp <- env_acp$res
+round(res_acp$eig[1:3, ], 2) # rappel : axe 1 = 44.3 %, axe 2 = 19 %
 
-# Figure individus (sans les noms des 569 observations)
-plot(res, choix = "ind", habillage = p + 1, invisible = "quali",
-     label = "none", graph.type = "classic")
-# Figure variables : déplacer automatiquement les noms pour éviter les chevauchements
-print(plot(res, choix = "var", graph.type = "ggplot", autoLab = "yes",
-           cex = 0.65, title = "Cercle des corrélations"))
+# Figure individus colorés par cluster, sur le plan 1-2 de la partie ACP
+coord12 <- res_acp$ind$coord[, 1:2]
+ouvrir_png("01_acp_individus_clusters.png")
+plot(coord12, col = as.integer(part), pch = 19, cex = 0.6, asp = 1,
+     xlab = paste0("Axe 1 (", round(res_acp$eig[1, 2], 2), " %)"),
+     ylab = paste0("Axe 2 (", round(res_acp$eig[2, 2], 2), " %)"),
+     main = sprintf("Kmeans (K = %d) projetés sur le plan 1-2 de l'ACP", K))
+abline(h = 0, v = 0, lty = 2, col = "grey75")
+legend("topleft", legend = levels(part), col = seq_len(K), pch = 19, bty = "n", cex = 0.85)
+dev.off()
 
 # Interprétation des classes avec la fonction catdes
 des <- catdes(Xplus, num.var = p + 1)
@@ -75,14 +87,19 @@ des$quanti # résultats pour toutes les classes
 # 8. Appliquer la CAH de Ward sur les données standardisées
 D <- dist(Z)
 tree <- hclust(D^2 / (2 * n), method = "ward.D")
+ouvrir_png("03_dendrogramme_ward.png", 1400, 800)
 plot(tree, labels = FALSE, hang = -1, main = "Dendrogramme de Ward",
      xlab = "", sub = "")
+dev.off()
 tree$height
 sum(tree$height) # inertie totale, égale à p = 30
 
 # 9. Partition en K classes de Ward et comparaison avec les kmeans
-plot(tree, labels = FALSE, hang = -1, main = "", sub = "", xlab = "")
+ouvrir_png(sprintf("04_dendrogramme_ward_K%d.png", K), 1400, 800)
+plot(tree, labels = FALSE, hang = -1, main = sprintf("Dendrogramme de Ward : %d classes", K),
+     sub = "", xlab = "")
 rect.hclust(tree, k = K)
+dev.off()
 part_ward <- cutree(tree, k = K)
 
 table(part_ward) # effectifs des classes de la partition de Ward
@@ -143,7 +160,8 @@ for (i in seq_along(K_grille)) {
   criteres$silhouette_kmeans[i] <- mean(silhouette(essai$cluster, D)[, "sil_width"])
 }
 
-# Une seule page avec les trois graphiques
+# Une seule image avec les trois graphiques
+ouvrir_png("05_choix_nombre_groupes.png", 1800, 700)
 par(mfrow = c(1, 3), oma = c(2, 0, 3, 0), mar = c(4, 4, 3, 1))
 matplot(c(1, K_grille), rbind(c(inertie_totale, inertie_totale),
         cbind(criteres$intra_cah, criteres$intra_kmeans)),
@@ -164,6 +182,7 @@ matplot(K_grille, cbind(criteres$silhouette_cah, criteres$silhouette_kmeans),
         main = "Homogénéité et séparation", xaxt = "n")
 axis(1, at = K_grille)
 mtext("Comparaison de la CAH de Ward et des kmeans", outer = TRUE, side = 3, line = 1, font = 2)
+dev.off()
 
 # 13. Visualiser les groupes des kmeans pour K = 2 et K = 3
 # Calculer les groupes avec les 30 variables standardisées.
@@ -173,21 +192,23 @@ set.seed(2026)
 km3 <- kmeans(Z, centers = 3, nstart = 50)
 
 # Projeter les deux partitions sur les mêmes axes 1 et 2 de l'ACP.
-coord_acp <- res$ind$coord[, 1:2]
+coord_acp <- res_acp$ind$coord[, 1:2] # coordonnées de la partie ACP
 couleurs <- c("steelblue", "tomato", "darkgreen")
+ouvrir_png("06_kmeans_K2_K3_plan_acp.png", 1600, 800)
 par(mfrow = c(1, 2), oma = c(1, 0, 3, 0), mar = c(4, 4, 3, 1))
 for (k_acp in 2:3) {
   groupes <- if (k_acp == 2) km2$cluster else km3$cluster
   plot(coord_acp, col = couleurs[groupes], pch = 19, cex = 0.6, asp = 1,
        xlim = range(coord_acp[, 1]), ylim = range(coord_acp[, 2]),
-       xlab = paste0("Axe 1 (", round(res$eig[1, 2], 2), " %)"),
-       ylab = paste0("Axe 2 (", round(res$eig[2, 2], 2), " %)"),
+       xlab = paste0("Axe 1 (", round(res_acp$eig[1, 2], 2), " %)"),
+       ylab = paste0("Axe 2 (", round(res_acp$eig[2, 2], 2), " %)"),
        main = paste("Kmeans : K =", k_acp))
   abline(h = 0, v = 0, lty = 2, col = "grey75")
   legend("topleft", legend = paste0("cluster", 1:k_acp),
          col = couleurs[1:k_acp], pch = 19, bty = "n", cex = 0.85)
 }
 mtext("Comparaison des groupes sur le même plan de l'ACP", outer = TRUE, side = 3, line = 1, font = 2)
+dev.off()
 
 # 14. Visualiser les groupes des kmeans pour K = 4 et K = 5
 set.seed(2026)
@@ -195,19 +216,21 @@ km4 <- kmeans(Z, centers = 4, nstart = 50)
 km5 <- km # résultat à cinq groupes déjà calculé au début
 
 couleurs <- c("steelblue", "tomato", "darkgreen", "purple", "orange3")
+ouvrir_png("07_kmeans_K4_K5_plan_acp.png", 1600, 800)
 par(mfrow = c(1, 2), oma = c(1, 0, 3, 0), mar = c(4, 4, 3, 1))
 for (k_acp in 4:5) {
   groupes <- if (k_acp == 4) km4$cluster else km5$cluster
   plot(coord_acp, col = couleurs[groupes], pch = 19, cex = 0.6, asp = 1,
        xlim = range(coord_acp[, 1]), ylim = range(coord_acp[, 2]),
-       xlab = paste0("Axe 1 (", round(res$eig[1, 2], 2), " %)"),
-       ylab = paste0("Axe 2 (", round(res$eig[2, 2], 2), " %)"),
+       xlab = paste0("Axe 1 (", round(res_acp$eig[1, 2], 2), " %)"),
+       ylab = paste0("Axe 2 (", round(res_acp$eig[2, 2], 2), " %)"),
        main = paste("Kmeans : K =", k_acp))
   abline(h = 0, v = 0, lty = 2, col = "grey75")
   legend("topleft", legend = paste0("cluster", 1:k_acp),
          col = couleurs[1:k_acp], pch = 19, bty = "n", cex = 0.85)
 }
 mtext("Comparaison des groupes sur le même plan de l'ACP", outer = TRUE, side = 3, line = 1, font = 2)
+dev.off()
 
 # 15. Comparer les trois groupes des kmeans au diagnostic B/M
 # K = 3 distingue des profils de taille et de forme interprétables.
@@ -219,6 +242,7 @@ pourcentages_diagnostic <- 100 * prop.table(diagnostic_groupes, margin = 1)
 diagnostic_groupes
 round(pourcentages_diagnostic, 1)
 
+ouvrir_png("08_kmeans_K3_diagnostic.png", 1200, 900)
 par(mfrow = c(1, 1), oma = c(0, 0, 0, 0), mar = c(5, 4, 4, 2))
 positions <- barplot(t(pourcentages_diagnostic), col = c("steelblue", "tomato"),
                      ylim = c(0, 100), xlim = c(0, 5.6),
@@ -236,5 +260,7 @@ for (j in 1:3) {
 mtext("Les groupes sont construits avec les 30 mesures ; le diagnostic sert ensuite à les décrire.",
       side = 1, line = 4, cex = 0.8)
 
-# Fermer le PDF pour pouvoir ouvrir les graphiques dans VS Code
 dev.off()
+
+cat("Graphiques enregistrés dans", dossier_fig, ":\n")
+print(list.files(dossier_fig))
